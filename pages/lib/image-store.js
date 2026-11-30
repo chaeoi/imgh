@@ -32,7 +32,7 @@ export async function uploadImages({ request, env }) {
     bytes,
   }));
   const batch = { receivedAt, batchId: files[0].name, order: 0 };
-  const store = env.IMGH_KV;
+  const store = env.KV;
   let expiresAt;
 
   try {
@@ -79,7 +79,7 @@ export async function serveImage({ request, env }) {
 
   const [, name, extension] = image;
   try {
-    const { value, metadata } = await env.IMGH_KV.getWithMetadata(KEY_PREFIX + name, "stream");
+    const { value, metadata } = await env.KV.getWithMetadata(KEY_PREFIX + name, "stream");
     const available = value && metadata && metadata.expiresAt > Date.now();
     if (value && (head || !available)) await value.cancel();
     if (!available) {

@@ -6,7 +6,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "cd pages && wrangler pages dev public --kv IMGH_KV --compatibility-date 2026-11-27",
+    "dev": "cd pages && wrangler pages dev public --kv KV --compatibility-date 2026-11-27",
     "deploy": "node --env-file-if-exists=.env scripts/deploy.mjs"
   },
   "devDependencies": {

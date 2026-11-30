@@ -21,7 +21,7 @@ try {
     compatibility_date: "2026-11-27",
     pages_build_output_dir: "./public",
     env: {
-      production: { kv_namespaces: [{ binding: "IMGH_KV", id: namespaceId }] },
+      production: { kv_namespaces: [{ binding: "KV", id: namespaceId }] },
     },
   }), { mode: 0o600 });
 

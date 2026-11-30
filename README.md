@@ -12,6 +12,7 @@
 pages/public/       页面、样式、上传交互和共享上传限制
 pages/functions/    上传与图片访问路由
 pages/lib/          KV 存储、容量清理、上传请求解析和图片格式校验
+scripts/deploy.mjs   从 NAMESPACE_ID 生成 Pages 部署配置
 ```
 
 每张图片的原始字节存为一条 KV 记录，由 KV 在 1 小时后自动清理。图片总量以 900 MB 为清理阈值，超出时按收到上传请求的时间清理最早的图片。KV 在各地的更新有传播延迟，并发上传时用量可能短暂超过阈值，后续上传会继续清理。
@@ -27,12 +28,24 @@ npm run dev
 
 ## 部署
 
+### Cloudflare 控制台
+
 1. 在 Cloudflare 控制台的 **存储和数据库 → Workers KV** 创建一个命名空间，名称可用 `imgh`。
 2. 创建 Pages 项目并连接仓库。生产分支选 `main`，根目录填 `pages`，构建输出目录填 `public`，构建命令留空。
-3. 在 Pages 项目的 **设置 → 绑定 → 添加 → KV 命名空间** 中，变量名填 `IMAGES`，选择刚创建的 KV 命名空间。
+3. 在 Pages 项目的 **设置 → 绑定 → 添加 → KV 命名空间** 中，变量名填 `IMGH_KV`，从下拉框选择图床的命名空间。
 4. 重新部署，让绑定生效。
 
-已有 `imgh` 直接上传项目时，在控制台绑定 KV 后，也可以运行 `npm ci` 和 `npm run deploy` 发布。部署账号通过 Wrangler 登录，或通过环境变量提供 Cloudflare API Token。
+### GitHub Actions 或 Wrangler 手动发布
+
+在目标 Cloudflare 账号准备名为 `imgh` 的 Pages 项目和 KV 命名空间。已有图床使用原来的命名空间 ID，以便继续访问未过期的图片。
+
+| 配置 | GitHub 仓库设置 | 用途 |
+| --- | --- | --- |
+| `NAMESPACE_ID` | Actions Secret | 图床的 KV 命名空间 ID，可在 Workers KV 列表查看 |
+| `CLOUDFLARE_API_TOKEN` | Actions Secret | 具备目标账号 Pages 编辑权限的 API Token |
+| `CLOUDFLARE_ACCOUNT_ID` | Actions Variable | Pages 项目所在账号 |
+
+在 **Actions → Deploy IMGH** 中选择 `main` 运行工作流。也可以在本地把这些值设为环境变量，或写入被 Git 忽略的 `.env`，然后运行 `npm ci` 和 `npm run deploy`。部署脚本会用 `NAMESPACE_ID` 生成临时配置，将该命名空间绑定为 `IMGH_KV`。
 
 ## 上传接口
 

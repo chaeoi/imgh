@@ -82,12 +82,7 @@ export async function serveImage({ request, env }) {
     const { value, metadata } = await env.imgh.getWithMetadata(KEY_PREFIX + name, "stream");
     const available = value && metadata && metadata.expiresAt > Date.now();
     if (value && (head || !available)) await value.cancel();
-    if (!available) {
-      if (env.LEGACY_IMAGES && Date.now() < Number(env.LEGACY_IMAGES_UNTIL)) {
-        return await env.LEGACY_IMAGES.getByName("public").fetch(request);
-      }
-      return imageMessage(request, "图片不存在、已过期或已被清理。", 404);
-    }
+    if (!available) return imageMessage(request, "图片不存在、已过期或已被清理。", 404);
 
     return new Response(head ? null : value, {
       headers: {

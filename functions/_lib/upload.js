@@ -1,4 +1,4 @@
-import { isMultipart, MAX_IMAGES, MAX_UPLOAD_BYTES, uploadBodyLimit } from "../public/upload-limits.js";
+import { isMultipart, MAX_IMAGES, MAX_UPLOAD_BYTES, uploadBodyLimit } from "../../upload-limits.js";
 
 export async function readUpload(request) {
   const contentType = request.headers.get("Content-Type") ?? "";

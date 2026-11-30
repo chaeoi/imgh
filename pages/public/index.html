@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f8">
+  <title>临时图床</title>
+  <meta name="description" content="临时图片分享">
+  <link rel="icon" href="/icon.png" type="image/png" sizes="128x128">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-web@1.522.0/lxgwwenkaiscreen/result.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-web@1.522.0/lxgwwenkaimonoscreen/result.css">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main class="workspace">
+    <h1>临时图床</h1>
+
+    <noscript>请启用 JavaScript 后上传图片。</noscript>
+    <form id="upload-form" class="stage" aria-label="上传图片" hidden>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
+
+      <div id="picker">
+        <div class="picker-art" aria-hidden="true">
+          <span class="picker-photo"></span>
+          <span class="picker-photo"></span>
+        </div>
+        <button class="button primary" id="choose" type="button">选择图片</button>
+      </div>
+
+      <section id="selection" aria-labelledby="selection-count" hidden>
+        <div class="section-heading">
+          <h2 id="selection-count"></h2>
+          <p class="stage-note" id="selection-size"></p>
+        </div>
+        <ul class="thumbnails" id="previews"></ul>
+        <div class="actions">
+          <button class="button primary" id="submit" type="submit">上传并生成链接</button>
+          <button class="button secondary" id="add" type="button">添加图片</button>
+        </div>
+      </section>
+
+      <section id="result" aria-labelledby="result-heading" hidden>
+        <div class="section-heading">
+          <h2 id="result-heading">图片直链</h2>
+          <p class="stage-note"><time id="expiry"></time> 到期</p>
+        </div>
+        <ul class="link-list" id="links"></ul>
+        <div class="actions">
+          <button class="button primary" type="button" id="copy-links">复制全部链接</button>
+          <button class="button secondary" type="button" id="copy-markdown">复制 Markdown</button>
+          <button class="button secondary" id="choose-another" type="button">再传一批</button>
+        </div>
+        <textarea class="link-field" id="manual-copy" aria-label="手动复制内容" rows="3" readonly hidden></textarea>
+      </section>
+
+      <p id="status" class="status" role="status"></p>
+    </form>
+
+    <footer class="site-footer">
+      <details class="rules">
+        <summary>使用规则</summary>
+        <dl>
+          <div>
+            <dt>上传</dt>
+            <dd>每批最多 10 张，合计 5 MiB。支持 JPG、PNG、GIF 和 WebP，超大小上限可先压缩。</dd>
+          </div>
+          <div>
+            <dt>访问</dt>
+            <dd>持有直链的人可以查看图片。图片上传 1 小时后自动删除，空间用满时会提前清理最早上传的图片。</dd>
+          </div>
+        </dl>
+      </details>
+    </footer>
+
+    <dialog id="compression-dialog" aria-labelledby="compression-heading" aria-describedby="compression-size compression-detail">
+      <h2 id="compression-heading">压缩图片</h2>
+      <p id="compression-size"></p>
+      <p id="compression-detail">图片将在浏览器内压缩。被压缩的动图只保留首帧。</p>
+      <form method="dialog" class="actions dialog-actions">
+        <button class="button secondary" value="cancel" autofocus>取消</button>
+        <button class="button primary" value="compress">压缩并上传</button>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

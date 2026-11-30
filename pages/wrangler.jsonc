@@ -1,0 +1,9 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "imgh",
+  "compatibility_date": "2026-11-27",
+  "pages_build_output_dir": "./public",
+  "durable_objects": {
+    "bindings": [{ "name": "IMAGES", "class_name": "ImageStore", "script_name": "imgh-storage" }]
+  }
+}

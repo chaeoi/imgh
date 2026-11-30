@@ -6,10 +6,8 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev:storage": "wrangler dev -c worker/wrangler.jsonc",
-    "dev": "cd pages && wrangler pages dev --do IMAGES=ImageStore@imgh-storage --inspector-port 9235",
-    "deploy:storage": "wrangler deploy -c worker/wrangler.jsonc",
-    "deploy": "cd pages && wrangler pages deploy --branch main"
+    "dev": "cd pages && wrangler pages dev public --kv IMAGES --compatibility-date 2026-11-27",
+    "deploy": "cd pages && wrangler pages deploy public --project-name imgh --branch main"
   },
   "devDependencies": {
     "wrangler": "4.168.0"

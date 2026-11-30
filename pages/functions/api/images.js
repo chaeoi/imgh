@@ -1,1 +1,1 @@
-export { forwardToImageStore as onRequest } from "../../lib/image-store.js";
+export { uploadImages as onRequest } from "../../lib/image-store.js";

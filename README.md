@@ -11,43 +11,28 @@
 ```text
 pages/public/       页面、样式、上传交互和共享上传限制
 pages/functions/    上传与图片访问路由
-pages/lib/          Pages Functions 到存储 Worker 的请求转发
-worker/index.js     SQLite 存储、到期清理与容量管理
-worker/upload.js    上传请求解析和图片格式校验
+pages/lib/          KV 存储、容量清理、上传请求解析和图片格式校验
 ```
 
-Pages Functions 通过 `IMAGES` 绑定访问 `imgh-storage` Worker 中的 SQLite Durable Object。图片容量上限为 900 MB。上传时优先清理过期图片，再按上传顺序淘汰最早的图片。批量写入和容量淘汰在同一事务内完成。
+每张图片的原始字节存为一条 KV 记录，由 KV 在 1 小时后自动清理。图片总量以 900 MB 为清理阈值，超出时按收到上传请求的时间清理最早的图片。KV 在各地的更新有传播延迟，并发上传时用量可能短暂超过阈值，后续上传会继续清理。
 
 ## 本地运行
 
-使用 Node.js 22.12 或更新版本。安装依赖后，分别在两个终端运行存储 Worker 和 Pages 本地服务。打开 Pages 输出的地址，图片会写入本地 SQLite。
+使用 Node.js 22.12 或更新版本。运行以下命令并打开终端输出的地址。图片会写入本地 KV。
 
 ```sh
 npm ci
-npm run dev:storage
-```
-
-```sh
 npm run dev
 ```
 
 ## 部署
 
-Pages 和存储 Worker 部署在同一个 Cloudflare 账号。先执行 `npx wrangler login`，或通过环境变量提供目标账号的 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`。API Token 需要 Workers Scripts 和 Cloudflare Pages 编辑权限。
+1. 在 Cloudflare 控制台的 **存储和数据库 → Workers KV** 创建一个命名空间，名称可用 `imgh`。
+2. 创建 Pages 项目并连接仓库。生产分支选 `main`，根目录填 `pages`，构建输出目录填 `public`，构建命令留空。
+3. 在 Pages 项目的 **设置 → 绑定 → 添加 → KV 命名空间** 中，变量名填 `IMAGES`，选择刚创建的 KV 命名空间。
+4. 重新部署，让绑定生效。
 
-```sh
-npm ci
-npm run deploy:storage
-```
-
-使用 Wrangler 直接上传时，首次创建 Pages 项目并执行部署。已有 `imgh` 项目可直接发布。
-
-```sh
-npx wrangler pages project create imgh --production-branch main --force
-npm run deploy
-```
-
-通过 Cloudflare 控制台连接 GitHub 自动部署时，创建 Git 集成的 Pages 项目，选择该仓库和 `main`，根目录填 `pages`，构建输出目录填 `public`，构建命令留空。Pages 部署会读取 `pages/wrangler.jsonc`，将 `IMAGES` 绑定到已部署的 `imgh-storage` Worker。若 Pages 项目用了其他名称，将该配置中的 `name` 改成实际项目名。后端有改动时执行 `npm run deploy:storage`。
+已有 `imgh` 直接上传项目时，在控制台绑定 KV 后，也可以运行 `npm ci` 和 `npm run deploy` 发布。部署账号通过 Wrangler 登录，或通过环境变量提供 Cloudflare API Token。
 
 ## 上传接口
 

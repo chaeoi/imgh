@@ -28,7 +28,7 @@ npm run dev
 
 ## 部署
 
-1. 在 Cloudflare 控制台的 **存储和数据库 → Workers KV** 准备名为 `imgh` 的命名空间。迁移时可重命名原命名空间，继续使用里面未过期的图片。
+1. 在 Cloudflare 控制台的 **存储和数据库 → Workers KV** 准备名为 `imgh` 的命名空间。
 2. 创建 Pages 项目并导入 GitHub 仓库。生产分支选 `main`，根目录和构建命令留空，构建输出目录填 `.`。
 3. 在 Pages 项目的 **设置 → 绑定 → 添加 → KV 命名空间** 中，变量名填 `imgh`，命名空间选 `imgh`。
 4. 重新部署，让绑定生效。之后推送到 `main` 会自动发布。
@@ -37,4 +37,4 @@ npm run dev
 
 向 `POST /api/images` 发送 `multipart/form-data`，每张文件使用同一个 `images` 字段。成功返回 `201`，其中 `paths` 按上传顺序列出直链。直接发送单张图片的原始字节时，响应使用 `path`。两种响应均返回 Unix 毫秒时间戳 `expiresAt`。
 
-图片路径形如 `/i/a1b2c3d4e5f6g7h8.png`，支持 `GET` 和 `HEAD`。
+图片路径形如 `/a7k2.png`，扩展名前是由小写字母和数字组成的四位随机码，支持 `GET` 和 `HEAD`。

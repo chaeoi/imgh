@@ -3,9 +3,11 @@ import { readUpload } from "./upload.js";
 const LIFETIME_SECONDS = 60 * 60;
 const MAX_STORED_BYTES = 900_000_000;
 const KEY_PREFIX = "image:";
-const IMAGE_ID_LENGTH = 16;
-const ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
-const IMAGE_PATH = /^\/i\/((?:[a-z0-9]{16}|[0-9a-f]{32})\.(jpg|png|gif|webp))$/;
+const IMAGE_ID_LENGTH = 4;
+const MAX_ID_ATTEMPTS = 32;
+const ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz012356789";
+const IMAGE_PATH = /^\/([a-z0-9]{4}\.(jpg|png|gif|webp))$/;
+const reservedImageKeys = new Map();
 const CONTENT_TYPES = {
   jpg: "image/jpeg",
   png: "image/png",
@@ -27,18 +29,26 @@ export async function uploadImages({ request, env }) {
   if (upload.error) return error(upload.error.message, upload.error.status);
 
   const { images, size, multipart } = upload;
-  const files = images.map(({ extension, bytes }) => ({
-    name: `${randomImageId()}.${extension}`,
-    bytes,
-  }));
-  const batch = { receivedAt, batchId: files[0].name, order: 0 };
   const store = env.imgh;
+  let files;
   let expiresAt;
 
   try {
-    const evictions = await planEvictions(store, batch, size);
-    expiresAt = Date.now() + LIFETIME_SECONDS * 1000;
+    const storedImages = await listImages(store);
+    const now = Date.now();
+    for (const [key, reservedUntil] of reservedImageKeys) {
+      if (reservedUntil <= now) reservedImageKeys.delete(key);
+    }
+
+    const storedKeys = new Set(storedImages.map(({ name }) => name));
+    expiresAt = now + LIFETIME_SECONDS * 1000;
     const expiration = Math.ceil(expiresAt / 1000);
+    files = images.map(({ extension, bytes }) => ({
+      name: reserveImageName(extension, storedKeys, expiration * 1000),
+      bytes,
+    }));
+    const batch = { receivedAt, batchId: files[0].name, order: 0 };
+    const evictions = planEvictions(storedImages, batch, size, now);
     const writes = await Promise.allSettled(files.map(async ({ name, bytes }, order) => {
       await store.put(KEY_PREFIX + name, bytes, {
         expiration,
@@ -62,7 +72,7 @@ export async function uploadImages({ request, env }) {
     return error("暂时无法上传图片，请稍后再试。", 503);
   }
 
-  const paths = files.map(({ name }) => `/i/${name}`);
+  const paths = files.map(({ name }) => `/${name}`);
   return Response.json(multipart ? { paths, expiresAt } : { path: paths[0], expiresAt }, {
     status: 201,
     headers: responseHeaders,
@@ -98,20 +108,25 @@ export async function serveImage({ request, env }) {
   }
 }
 
-async function planEvictions(store, batch, incomingSize) {
+async function listImages(store) {
   const images = [];
   let cursor;
-  let total = incomingSize;
   do {
     const page = await store.list({ prefix: KEY_PREFIX, cursor });
-    const now = Date.now();
-    for (const image of page.keys) {
-      if (!image.metadata || image.metadata.expiresAt <= now) continue;
-      total += image.metadata.size;
-      images.push(image);
-    }
+    images.push(...page.keys);
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
+  return images;
+}
+
+function planEvictions(storedImages, batch, incomingSize, now) {
+  const images = [];
+  let total = incomingSize;
+  for (const image of storedImages) {
+    if (!image.metadata || image.metadata.expiresAt <= now) continue;
+    total += image.metadata.size;
+    images.push(image);
+  }
 
   if (total <= MAX_STORED_BYTES) return [];
   images.sort((first, second) => compareUploads(first.metadata, second.metadata));
@@ -132,6 +147,18 @@ function compareUploads(first, second) {
   if (time) return time;
   if (first.batchId !== second.batchId) return first.batchId < second.batchId ? -1 : 1;
   return first.order - second.order;
+}
+
+function reserveImageName(extension, storedKeys, reservedUntil) {
+  for (let attempt = 0; attempt < MAX_ID_ATTEMPTS; attempt++) {
+    const name = `${randomImageId()}.${extension}`;
+    const key = KEY_PREFIX + name;
+    if (storedKeys.has(key) || reservedImageKeys.has(key)) continue;
+    // Overlapping uploads in this instance can have the same KV listing.
+    reservedImageKeys.set(key, reservedUntil);
+    return name;
+  }
+  throw new Error("Could not allocate an image name");
 }
 
 function randomImageId() {
